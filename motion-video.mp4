@@ -1,0 +1,279 @@
+// SOOLFY Theme JavaScript
+
+document.addEventListener('DOMContentLoaded', function() {
+  initPDP();
+  initHome();
+});
+
+// === PRODUCT PAGE ===
+function initPDP() {
+  const gallery = document.querySelector('[data-gallery]');
+  if (!gallery) return;
+
+  const SWATCH_COLORS = window.SOOLFY_COLORS || { 'Rosé': '#F2C8B5', 'Butter': '#F4E69A', 'Eisblau': '#BCDFEA' };
+  const galleryMain = document.querySelectorAll('.gallery__main-item');
+  const thumbsColorGroups = document.querySelectorAll('.gallery__thumbs-color');
+  const allThumbs = document.querySelectorAll('.gallery__thumb');
+  const galleryCount = document.querySelector('[data-count]');
+  let currentColor = 'Rosé';
+  let currentSlide = 0;
+
+  function updateGallery() {
+    galleryMain.forEach(item => {
+      let active = false;
+      if (currentSlide === 0) {
+        active = item.classList.contains('gallery__main-video');
+      } else {
+        active = item.dataset.color === currentColor && parseInt(item.dataset.slide) === currentSlide;
+      }
+      item.classList.toggle('is-active', active);
+    });
+    thumbsColorGroups.forEach(g => {
+      g.style.display = g.dataset.color === currentColor ? 'flex' : 'none';
+    });
+    allThumbs.forEach(t => {
+      const slide = parseInt(t.dataset.slide);
+      const color = t.dataset.color;
+      let active = false;
+      if (currentSlide === 0 && t.classList.contains('gallery__thumb--video')) active = true;
+      else if (color === currentColor && slide === currentSlide) active = true;
+      t.classList.toggle('is-active', active);
+    });
+    if (galleryCount) {
+      galleryCount.textContent = currentSlide === 0 ? '▶ Video' : currentSlide + ' / 4';
+    }
+  }
+
+  function setColor(color) {
+    currentColor = color;
+    if (currentSlide !== 0) currentSlide = 1;
+    updateGallery();
+    document.querySelectorAll('.fabric-swatch-img').forEach(img => {
+      img.classList.toggle('is-active', img.dataset.fabricColor === color);
+    });
+    const fabricLabel = document.querySelector('[data-fabric-label]');
+    const fabricName = document.querySelector('[data-fabric-name]');
+    if (fabricLabel) fabricLabel.style.setProperty('--c', SWATCH_COLORS[color]);
+    if (fabricName) fabricName.textContent = color;
+  }
+
+  allThumbs.forEach(thumb => {
+    thumb.addEventListener('click', () => {
+      const slide = parseInt(thumb.dataset.slide);
+      const color = thumb.dataset.color;
+      if (slide === 0) currentSlide = 0;
+      else {
+        if (color !== currentColor) currentColor = color;
+        currentSlide = slide;
+      }
+      updateGallery();
+    });
+  });
+
+  const prevBtn = document.querySelector('[data-prev]');
+  const nextBtn = document.querySelector('[data-next]');
+  if (prevBtn) prevBtn.addEventListener('click', () => { currentSlide = (currentSlide - 1 + 5) % 5; updateGallery(); });
+  if (nextBtn) nextBtn.addEventListener('click', () => { currentSlide = (currentSlide + 1) % 5; updateGallery(); });
+
+  // BUNDLE
+  const bundleOpts = document.querySelectorAll('.bundle-option');
+  const singleBlock = document.querySelector('[data-single-color-block]');
+  const dualBlock = document.querySelector('[data-dual-colors]');
+  const sizeBlock = document.querySelector('[data-size-block]');
+  const atcBtn = document.querySelector('[data-atc-btn]');
+  const qtyInput = document.querySelector('[data-qty]');
+  let bundle = 2;
+
+  function updateBundleUI() {
+    if (bundle === 1) {
+      singleBlock && singleBlock.classList.remove('is-hidden');
+      dualBlock && dualBlock.classList.remove('is-visible');
+      if (sizeBlock) sizeBlock.style.display = '';
+    } else {
+      singleBlock && singleBlock.classList.add('is-hidden');
+      dualBlock && dualBlock.classList.add('is-visible');
+      if (sizeBlock) sizeBlock.style.display = 'none';
+    }
+    updateATC();
+  }
+
+  function updateATC() {
+    if (!atcBtn) return;
+    const qty = parseInt(qtyInput ? qtyInput.value : 1);
+    if (bundle === 1) {
+      const total = (qty * 59.99).toFixed(2).replace('.', ',');
+      atcBtn.textContent = 'In den Warenkorb · ' + total + ' €';
+    } else {
+      const c1Name = document.querySelector('[data-set1-name]');
+      const c2Name = document.querySelector('[data-set2-name]');
+      const s1 = document.querySelector('[data-set1-size]');
+      const s2 = document.querySelector('[data-set2-size]');
+      const c1 = c1Name ? c1Name.textContent : 'Rosé';
+      const c2 = c2Name ? c2Name.textContent : 'Butter';
+      const sz1 = s1 ? s1.textContent : 'M';
+      const sz2 = s2 ? s2.textContent : 'M';
+      const total = (qty * 99).toFixed(2).replace('.', ',');
+      atcBtn.textContent = 'Duo: ' + c1 + ' ' + sz1 + ' + ' + c2 + ' ' + sz2 + ' · ' + total + ' €';
+    }
+  }
+
+  bundleOpts.forEach(opt => {
+    opt.addEventListener('click', () => {
+      bundleOpts.forEach(o => o.classList.remove('is-active'));
+      opt.classList.add('is-active');
+      bundle = parseInt(opt.dataset.bundle);
+      updateBundleUI();
+    });
+  });
+
+  // SINGLE COLOR
+  document.querySelectorAll('[data-single-colors] .color-pick').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-single-colors] .color-pick').forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      const color = btn.dataset.color;
+      const nameEl = document.querySelector('[data-single-color-name]');
+      if (nameEl) nameEl.textContent = color;
+      setColor(color);
+    });
+  });
+
+  // DUAL COLOR / SIZE
+  document.querySelectorAll('[data-set="1"] .swatch-mini').forEach(sw => {
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('[data-set="1"] .swatch-mini').forEach(x => x.classList.remove('is-active'));
+      sw.classList.add('is-active');
+      const color = sw.dataset.color;
+      const nameEl = document.querySelector('[data-set1-name]');
+      if (nameEl) nameEl.textContent = color;
+      setColor(color);
+      updateATC();
+    });
+  });
+  document.querySelectorAll('[data-set="2"] .swatch-mini').forEach(sw => {
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('[data-set="2"] .swatch-mini').forEach(x => x.classList.remove('is-active'));
+      sw.classList.add('is-active');
+      const nameEl = document.querySelector('[data-set2-name]');
+      if (nameEl) nameEl.textContent = sw.dataset.color;
+      updateATC();
+    });
+  });
+  document.querySelectorAll('[data-set-size="1"] .size-mini').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-set-size="1"] .size-mini').forEach(x => x.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      const el = document.querySelector('[data-set1-size]');
+      if (el) el.textContent = btn.dataset.size;
+      updateATC();
+    });
+  });
+  document.querySelectorAll('[data-set-size="2"] .size-mini').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-set-size="2"] .size-mini').forEach(x => x.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      const el = document.querySelector('[data-set2-size]');
+      if (el) el.textContent = btn.dataset.size;
+      updateATC();
+    });
+  });
+
+  // SIZES (single)
+  document.querySelectorAll('[data-sizes] .size-pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('[data-sizes] .size-pill').forEach(x => x.classList.remove('is-active'));
+      p.classList.add('is-active');
+      const sizeName = document.querySelector('[data-size-name]');
+      if (sizeName) sizeName.textContent = p.dataset.size;
+    });
+  });
+
+  // QTY
+  const minusBtn = document.querySelector('[data-minus]');
+  const plusBtn = document.querySelector('[data-plus]');
+  if (minusBtn) minusBtn.addEventListener('click', () => { qtyInput.value = Math.max(1, parseInt(qtyInput.value) - 1); updateATC(); });
+  if (plusBtn) plusBtn.addEventListener('click', () => { qtyInput.value = Math.min(10, parseInt(qtyInput.value) + 1); updateATC(); });
+  if (qtyInput) qtyInput.addEventListener('input', updateATC);
+
+  // ATC: Submit to Shopify cart
+  if (atcBtn) {
+    atcBtn.addEventListener('click', async () => {
+      const form = document.querySelector('[data-product-form]');
+      if (!form) return;
+      
+      const variantId = form.querySelector('[name="id"]').value;
+      const qty = parseInt(qtyInput ? qtyInput.value : 1);
+      
+      let properties = {};
+      if (bundle === 2) {
+        const c1 = document.querySelector('[data-set1-name]').textContent;
+        const c2 = document.querySelector('[data-set2-name]').textContent;
+        const s1 = document.querySelector('[data-set1-size]').textContent;
+        const s2 = document.querySelector('[data-set2-size]').textContent;
+        properties = {
+          '_Bundle': 'Lounge Duo (2 Sets)',
+          'Set 1': c1 + ' · ' + s1,
+          'Set 2': c2 + ' · ' + s2
+        };
+      } else {
+        const color = document.querySelector('[data-single-color-name]').textContent;
+        const size = document.querySelector('[data-size-name]').textContent;
+        properties = { 'Farbe': color, 'Größe': size };
+      }
+      
+      try {
+        atcBtn.disabled = true;
+        const oldText = atcBtn.textContent;
+        atcBtn.textContent = 'Wird hinzugefügt...';
+        
+        const res = await fetch('/cart/add.js', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            items: [{ id: variantId, quantity: qty, properties: properties }]
+          })
+        });
+        
+        if (res.ok) {
+          window.location.href = '/cart';
+        } else {
+          atcBtn.textContent = 'Fehler — bitte erneut versuchen';
+          setTimeout(() => { atcBtn.textContent = oldText; atcBtn.disabled = false; }, 2000);
+        }
+      } catch(e) {
+        atcBtn.disabled = false;
+        console.error(e);
+      }
+    });
+  }
+
+  updateBundleUI();
+}
+
+// === HOMEPAGE ===
+function initHome() {
+  // Color cards on home: click → smooth scroll to set
+  document.querySelectorAll('.color-card[data-color]').forEach(card => {
+    card.addEventListener('click', (e) => {
+      const tease = document.getElementById('product-tease');
+      if (tease) tease.scrollIntoView({behavior: 'smooth'});
+    });
+  });
+  
+  // Fabric section color picker (home)
+  const SWATCH_COLORS = window.SOOLFY_COLORS || { 'Rosé': '#F2C8B5', 'Butter': '#F4E69A', 'Eisblau': '#BCDFEA' };
+  document.querySelectorAll('[data-fabric-colors] .fabric-section__color').forEach(c => {
+    c.addEventListener('click', () => {
+      const color = c.dataset.color;
+      document.querySelectorAll('[data-fabric-colors] .fabric-section__color').forEach(x => x.classList.remove('is-active'));
+      c.classList.add('is-active');
+      document.querySelectorAll('.fabric-img').forEach(img => {
+        img.classList.toggle('is-active', img.dataset.fabricColor === color);
+      });
+      const label = document.querySelector('[data-fabric-label]');
+      const name = document.querySelector('[data-fabric-name]');
+      if (label) label.style.setProperty('--c', SWATCH_COLORS[color]);
+      if (name) name.textContent = color;
+    });
+  });
+}

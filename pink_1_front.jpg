@@ -1,0 +1,22 @@
+{
+  "sections": {
+    "hero-video": { "type": "hero-video" },
+    "trust-strip": { "type": "trust-strip" },
+    "product-tease": { "type": "product-tease" },
+    "color-edit": { "type": "color-edit" },
+    "fabric-section": { "type": "fabric-section" },
+    "video-lifestyle": { "type": "video-lifestyle" },
+    "reviews-marquee": { "type": "reviews-marquee" },
+    "guarantee": { "type": "guarantee" }
+  },
+  "order": [
+    "hero-video",
+    "trust-strip",
+    "product-tease",
+    "color-edit",
+    "fabric-section",
+    "video-lifestyle",
+    "reviews-marquee",
+    "guarantee"
+  ]
+}
